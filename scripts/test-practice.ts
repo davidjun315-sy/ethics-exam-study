@@ -63,13 +63,7 @@ check("빈칸 개념 고르기가 만들어짐 (㉠)", Boolean(ladderA) && ladde
   const hint = byKey.get("d:q-2026-b8:hint:㉠")!;
   check("초성 힌트 빈칸 (기입형, 자동 채점)", hint.format === "fill" && hint.prompt!.includes("ㅎㄴ") && hint.acceptedAnswers.includes("하나"));
 }
-{
-  const ev = byKey.get("d:q-2026-b8:evidence:㉠")!;
-  const p = ev.payload as ChoicePayload;
-  check("근거 구절: 정답 구절이 정답 위치", p.options[p.answer].includes("오로지"));
-  check("근거 구절: 보기에 빈칸 기호가 없음 (기호 맞추기 방지)", p.options.every((o) => !/[㉠-㉻]/.test(o)));
-  check("근거 구절: 같은 빈칸이 든 다른 근거는 오답 보기에서 제외", !p.options.some((o, i) => i !== p.answer && o.includes("천지의")));
-}
+check("근거 구절 찾기 문제는 더 이상 만들지 않음", !items.some((i) => i.type === "evidence"));
 {
   const cl = items.find((i) => i.type === "classify")!;
   const p = cl.payload as ClassifyPayload;

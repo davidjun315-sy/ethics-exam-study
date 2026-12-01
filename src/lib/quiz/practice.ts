@@ -7,7 +7,7 @@
  * 만드는 유형 (기출의 정답 개념과 채점 요소만 다룬다 → 기본 개념 암기보다 어렵고, 보기·단계라는 발판이 있어 실전보다 쉽다)
  *   ladder   : 빈칸 정답 고르기 — 오답 보기 = 실제로 많이 틀리는 답·혼동 개념·같은 문항의 다른 빈칸
  *   hint     : 초성 힌트 기입 (빈칸 사다리 2단계, 다음 단계가 실제 기출 기입형)
- *   evidence : 정답의 근거가 되는 제시문 구절 고르기
+ *   (evidence : 근거 구절 찾기 — 더 이상 만들지 않음, 예전 문제 채점 · 표시용 이름만 남김)
  *   classify : 진술을 사상가별 입장으로 분류
  *   diagnose : 답안 작성에서 감점되는(잘못된) 것 모두 고르기 — 자주 하는 실수
  * 보기 순서는 문제 키로 정해지는 의사난수로 섞는다 (동기화해도 같은 순서 → 학습 기록 유지).
@@ -159,25 +159,6 @@ function firstSentences(s: string, max = 260): string {
   const cut = t.slice(0, max);
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("다. "), cut.lastIndexOf("다."));
   return (end > 80 ? cut.slice(0, end + 1) : cut) + (end > 80 ? "" : "…");
-}
-
-/** 근거 인용 꺼내기: '갑: “…” / 을: “…”' → 인용들 */
-function allQuotes(sourcePart: string): string[] {
-  return [...sourcePart.matchAll(/[“"「]([^”"」]{6,})[”"」]/g)].map((m) => m[1].trim());
-}
-/** 보기에서는 빈칸 기호를 지운다 (기호 맞추기로 풀리지 않게) */
-const blankless = (s: string) => s.replace(/\(\s*[㉠-㉻ⓐ-ⓩ]\s*\)/g, "(   )").replace(/[㉠-㉻ⓐ-ⓩ]\s*/g, "");
-const clip = (s: string, n = 110) => (s.length > n ? s.slice(0, n - 1).trim() + "…" : s);
-const shingles = (s: string) => {
-  const t = norm(s);
-  const out = new Set<string>();
-  for (let i = 0; i + 8 <= t.length; i++) out.add(t.slice(i, i + 8));
-  return out;
-};
-function overlaps(a: string, b: string): boolean {
-  const sa = shingles(a);
-  for (const x of shingles(b)) if (sa.has(x)) return true;
-  return false;
 }
 
 // 해설에서 '이 표현도 정답으로 인정' 같은 말이 있는 보기는 오답으로 쓰지 않는다
@@ -337,52 +318,7 @@ export function buildPracticeItems(src: PracticeSource): PracticeItem[] {
     }
   }
 
-  // ④ 근거 구절 찾기 — 빈칸 정답의 근거가 되는 구절. 같은 빈칸이 들어 있는 구절(=역시 근거)은 오답 보기에서 뺀다
-  const quotes = [
-    ...(d.passageCommentary ?? []).map((p) => p.quote),
-    ...items.flatMap((x) => allQuotes(x.sourcePart ?? "")),
-  ]
-    .map((q) => q.replace(/\s+/g, " ").trim())
-    .filter((q) => q.length >= 10);
-  for (const it of terms) {
-    const rights = allQuotes(it.sourcePart ?? "");
-    const right = rights[0];
-    if (!right) continue;
-    const mark = blankMark(it.label);
-    const wrong: string[] = [];
-    for (const q of quotes) {
-      if (rights.some((r) => overlaps(q, r)) || (mark && q.includes(mark)) || wrong.some((w) => overlaps(w, q))) continue;
-      wrong.push(q);
-      if (wrong.length >= 3) break;
-    }
-    if (wrong.length < 2) continue;
-    const key = `d:${qid}:evidence:${keyPart(it.label)}`;
-    const opts = [right, ...wrong].map((q) => `“${clip(blankless(q), 72)}”`);
-    const idx = shuffleIdx(opts.length, key);
-    out.push({
-      key,
-      type: "evidence",
-      label: `${mark || it.label} · ${PRACTICE_TYPE_NAMES.evidence}`,
-      format: "choice",
-      answer: null,
-      acceptedAnswers: [],
-      prompt: null,
-      payload: {
-        type: "evidence",
-        mode: "choice",
-        stem: `${mark ? `( ${mark} )` : "빈칸"}의 정답이 ‘${it.answer.trim()}’임을 가장 직접적으로 알려 주는 제시문 구절은? (보기에서는 빈칸 기호를 지웠습니다)`,
-        options: idx.map((i) => opts[i]),
-        answer: idx.indexOf(0),
-        notes: idx.map((i) => (i === 0 ? null : "다른 빈칸이나 다른 요구 사항의 근거입니다.")),
-        explanation: `근거: ${it.sourcePart}\n\n${firstSentences(it.explanation, 360)}`,
-        grounds: `요구 사항별 해설 ${it.label}의 근거 · 원문 해설`,
-      },
-      difficulty: 2,
-      reviewReasons: [...base],
-      sourceHash: hashText(`evidence|${right}|${opts.join("|")}`),
-      sortOrder: order++,
-    });
-  }
+  // ④ 근거 구절 찾기: 만들지 않음 (너무 쉽고 보기가 어색하다는 의견 · 이미 만든 문제는 034 SQL 로 숨김, 학습 기록은 그대로)
 
   // ③ 입장 분류 (사상가가 둘 이상일 때)
   const byPh = new Map<string, typeof concepts>();
