@@ -603,6 +603,11 @@ function OutcomePanel({ r, auto, prevCombo, cp, children }: { r: AttemptResult; 
               +{r.coins} 코인
             </span>
           )}
+          {r.studyGoal && (
+            <span className="quiz-pop inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#ffd36b] to-[#ffb36b] px-2 py-0.5 text-xs font-black text-[#3a2600] shadow-sm" data-study-goal={r.studyGoal.n}>
+              🎯 오늘 {r.studyGoal.n}문제 달성 +{r.studyGoal.coins}
+            </span>
+          )}
         </span>
       </div>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}

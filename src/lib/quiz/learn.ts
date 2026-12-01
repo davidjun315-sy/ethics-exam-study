@@ -9,7 +9,7 @@ import { getQuizSettings, quizError, type QuizItemRow } from "./bank.ts";
 import { isCorrectFill } from "./grade.ts";
 import { fetchAll } from "./paged.ts";
 import { focusRequirement } from "./split.ts";
-import { grantQuizCoins } from "@/lib/game/data";
+import { grantQuizCoins, grantStudyGoals } from "@/lib/game/data";
 import { recordFullSolve } from "./full.ts";
 import type { EssayContext } from "./essay.ts";
 import { isGeminiConfigured } from "@/lib/ai/gemini";
@@ -612,6 +612,8 @@ export interface AttemptResult {
   /** 철학자 대난투 코인 (학습 보상, 게임 테이블이 없으면 0) */
   coins: number;
   coinNote: string;
+  /** 방금 닿은 오늘의 학습 달성 보너스 (1 · 5 · 10 · 20문제) */
+  studyGoal: { n: number; coins: number } | null;
   /** 정답 직후 그 문제의 사상가가 한마디 (게임 캐릭터 · 창작 대사). 없으면 null */
   cheer: { name: string; artUrl: string | null; line: string } | null;
 }
@@ -785,6 +787,12 @@ export async function recordAttempt(
         missionDay: missionCompleted ? today : null,
       })
     : { coins: 0, note: "" };
+  // 오늘의 학습 달성 보너스 (오늘 경험치를 받은 문제 수 1 · 5 · 10 · 20)
+  let goal: { coins: number; reached: number | null } = { coins: 0, reached: null };
+  if (attemptRow && xp > 0) {
+    const { count } = await db.from("quiz_attempts").select("id", { count: "exact", head: true }).eq("learner", learner).eq("day", today).gt("xp", 0);
+    goal = await grantStudyGoals(learner, count ?? 0);
+  }
   return {
     result,
     gradedBy,
@@ -803,8 +811,9 @@ export async function recordAttempt(
     masteryBefore: prev.mastery,
     masteryAfter: next.mastery,
     difficulty: it.difficulty,
-    coins: coin.coins,
-    coinNote: coin.note,
+    coins: coin.coins + goal.coins,
+    coinNote: [goal.reached ? `오늘 ${goal.reached}문제 달성 보너스 +${goal.coins}` : "", coin.note].filter(Boolean).join(" · "),
+    studyGoal: goal.reached ? { n: goal.reached, coins: goal.coins } : null,
     cheer: result === "correct" ? await cheerFor(it.philosopher_names) : null,
   };
 }
@@ -821,7 +830,8 @@ export interface Dashboard {
   profile: Profile | null;
   level: { level: number; current: number; next: number };
   streak: number;
-  today: { total: number; done: number; completed: boolean; started: boolean; size: number };
+  /** studied = 오늘 경험치를 받은 문제 수 (모든 학습 · 달성 보너스 기준) */
+  today: { total: number; done: number; completed: boolean; started: boolean; size: number; studied: number };
   dueCount: number;
   wrongCount: number;
   bankSize: number;
@@ -968,6 +978,7 @@ export async function getDashboard(learner: string): Promise<Dashboard> {
       started: Boolean(daily),
       // 아직 미션을 만들기 전이면 설정의 하루 문제 수
       size: daily?.itemIds.length || settings.daily_total,
+      studied: (attempts.data ?? []).filter((a) => a.day === today && a.xp > 0).length,
     },
     dueCount,
     wrongCount,

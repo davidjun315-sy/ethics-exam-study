@@ -348,6 +348,12 @@ if (failed) {
   check("제압형: 기절은 보스(가장 위협적인 적)에게 · 기절한 적은 다음 차례를 쉼", stuns.length > 0 && stuns.filter((x) => x.stunned).every((x) => x.stunned === "foe-0" || x.stunned === "foe-1") && stuns[0].stunned === "foe-0" && skipped.includes("foe-0"));
 }
 {
+  {
+    const { studyGoalsDue, STUDY_GOALS } = await import("../src/lib/game/rules.ts");
+    const ns = (c: number) => studyGoalsDue(c).map((g) => g.n).join(",");
+    check("오늘의 학습 달성 보너스: 1 · 5 · 10 · 20문제에 코인 (위로 갈수록 많이)", STUDY_GOALS.map((g) => g.n).join(",") === "1,5,10,20" && STUDY_GOALS.every((g, i) => i === 0 || g.coins > STUDY_GOALS[i - 1].coins));
+    check("달성 보너스는 닿은 그 문제에서 (건너뛴 한 칸까지) · 그 밖엔 없음", ns(0) === "" && ns(1) === "1" && ns(2) === "1" && ns(3) === "" && ns(5) === "5" && ns(6) === "5" && ns(10) === "10" && ns(20) === "20" && ns(30) === "");
+  }
   const { attendCoins, attendTicket, attendanceView } = await import("../src/lib/game/attendance.ts");
   check("출석 코인: 일주일 단위 10→70 반복", [1, 2, 7, 8, 14, 15, 28].map(attendCoins).join(",") === "10,20,70,10,70,10,70");
   check("출석 보상: 7 일반 10장권 · 14 희귀 선택권 · 21 희귀 10장권 · 28 영웅 선택권", attendTicket(7, []) === "normal10" && attendTicket(14, []) === "rare_pick" && attendTicket(21, []) === "rare10" && attendTicket(28, []) === "epic_pick" && attendTicket(8, []) === null);

@@ -20,6 +20,7 @@ import { cachedDashboard as getSiteDashboard } from "@/lib/data/cached";
 import { examShortLabel, formatDate, questionRef } from "@/lib/format";
 import { getAttendance, getFeatured, getGameSettings } from "@/lib/game/data";
 import { totalTickets } from "@/lib/game/attendance";
+import { STUDY_GOALS } from "@/lib/game/rules";
 import { AttendanceWidget } from "@/components/game/AttendanceWidget";
 import { getQuizWeekly } from "@/lib/quiz/weekly";
 import { RankingHub } from "@/components/quiz/RankingHub";
@@ -344,6 +345,26 @@ function TodayCard({ quiz, loggedIn }: { quiz: Dashboard | null; loggedIn: boole
             {today.done}<span className="text-[10px] font-medium text-faint">/{today.size}</span>
           </span>
         </div>
+      </div>
+      {/* 오늘의 학습 달성 보너스: 오늘 푼 문제 수가 닿으면 코인 */}
+      <div data-study-goals>
+        <div className="mb-1 flex items-baseline justify-between text-[11px]">
+          <span className="font-semibold text-muted">오늘 푼 문제 {today.studied}개 · 달성 보너스</span>
+          <span className="text-faint">모든 퀴즈 · 탑 포함</span>
+        </div>
+        <ol className="grid grid-cols-4 gap-1.5">
+          {STUDY_GOALS.map((g) => {
+            const got = today.studied >= g.n;
+            return (
+              <li key={g.n} className={`flex flex-col items-center rounded-xl border px-1 py-1.5 text-center leading-tight ${got ? "border-[#e3c27a]/70 bg-[#ffd36b]/15" : "border-line bg-surface-2/50"}`}>
+                <span className={`text-xs font-bold ${got ? "text-[#8a5a00] dark:text-[#ffd36b]" : "text-muted"}`}>{got ? "✓ " : ""}{g.n}문제</span>
+                <span className={`mt-0.5 inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums ${got ? "text-[#a07a2c] dark:text-[#e3c27a]" : "text-faint"}`}>
+                  <Coins className="h-3 w-3" aria-hidden />+{g.coins}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
       {quiz.bankSize === 0 ? (
         <p className="rounded-lg bg-surface-2 p-3 text-sm text-muted">아직 공개된 퀴즈 문제가 없습니다.</p>

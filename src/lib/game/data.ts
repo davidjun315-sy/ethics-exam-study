@@ -26,6 +26,7 @@ import {
   RARITIES,
   MAX_LEVEL_DEFAULT,
   quizCoins,
+  studyGoalsDue,
   roleBase,
   ROLES,
   statsFor,
@@ -1015,6 +1016,28 @@ export async function grantQuizCoins(
     console.error("[game] coin grant skipped", e instanceof Error ? e.message : e);
     return { coins: 0, note: "" };
   }
+}
+
+/** 오늘의 학습 달성 보너스 (1 · 5 · 10 · 20문제). 같은 날 같은 목표는 한 번만 (DB 기록으로 막음). 실패해도 퀴즈는 그대로 */
+export async function grantStudyGoals(learner: string, todayCount: number): Promise<{ coins: number; reached: number | null }> {
+  const due = studyGoalsDue(todayCount);
+  if (!due.length) return { coins: 0, reached: null };
+  const day = kstDay();
+  let coins = 0;
+  let reached: number | null = null;
+  try {
+    for (const g of due) {
+      const { data, error } = await getAdminClient().rpc("game_grant", { p_learner: learner, p_amount: g.coins, p_kind: "mission", p_ref: `studygoal:${day}:${g.n}`, p_day: day, p_meta: { studyGoal: g.n }, p_daily_cap: null });
+      if (error) throw new Error(error.message);
+      if ((data as number) > 0) {
+        coins += data as number;
+        reached = g.n;
+      }
+    }
+  } catch (e) {
+    console.error("[game] study goal skipped", e instanceof Error ? e.message : e);
+  }
+  return { coins, reached };
 }
 
 // ---------------------------------------------------------------------

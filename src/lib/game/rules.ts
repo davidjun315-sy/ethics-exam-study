@@ -212,6 +212,19 @@ export function quizCoins(
   return { base, reconquer: a.reconquered && a.result === "correct" ? rules.reconquer : 0, reason: "" };
 }
 
+/**
+ * 오늘의 학습 달성 보너스: 오늘 경험치를 받은 문제(같은 문제는 하루 한 번) 수가 1 · 5 · 10 · 20 에 닿을 때 코인.
+ * 날마다 한 번씩 (DB 기록 ref 'studygoal:날짜:n' 로 중복 지급 없음) · 하루 학습 코인 상한과 별도.
+ */
+export const STUDY_GOALS: readonly { n: number; coins: number }[] = [
+  { n: 1, coins: 10 },
+  { n: 5, coins: 30 },
+  { n: 10, coins: 50 },
+  { n: 20, coins: 80 },
+];
+/** 오늘 푼 문제 수가 count 가 된 지금 지급할 달성 보너스 (바로 앞 한 칸까지: 동시에 낸 답으로 건너뛰어도 빠지지 않게) */
+export const studyGoalsDue = (count: number) => STUDY_GOALS.filter((g) => g.n <= count && g.n >= count - 1);
+
 /** 확률 표시용 비율. 모든 사상가가 모든 등급으로 나오므로 available 은 네 등급 전부 (DB 함수와 같은 계산) */
 export function effectiveRates(rates: Partial<Record<Rarity, number>>, available: Rarity[] = RARITIES): Record<Rarity, number> {
   const out = { common: 0, rare: 0, epic: 0, legendary: 0 };
