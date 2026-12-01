@@ -356,7 +356,12 @@ if (failed) {
   const v2 = attendanceView({ lastDay: "2030-01-10", cycleDay: 28, bestDay: 28, claimed: [] }, "2030-01-10");
   const v3 = attendanceView({ lastDay: "2030-01-05", cycleDay: 12, bestDay: 12, claimed: [7] }, "2030-01-10");
   const v4 = attendanceView({ lastDay: "2030-01-09", cycleDay: 13, bestDay: 13, claimed: [7, 14] }, "2030-01-10");
-  check("출석 화면: 6일차 → 오늘 7일차 일반 10장권 · 28일차 다음은 1일차 · 끊기면 1일차 · 받은 보상은 다음 표시에서 빠짐", !v1.checkedToday && v1.next.day === 7 && v1.next.ticket === "normal10" && v2.checkedToday && v2.next.day === 1 && v3.day === 0 && v3.next.day === 1 && v4.next.day === 14 && v4.next.ticket === null);
+  check("출석 화면: 6일차 → 오늘 7일차 일반 10장권 · 28일차 다음은 1일차 · 받은 보상은 다음 표시에서 빠짐", !v1.checkedToday && v1.next.day === 7 && v1.next.ticket === "normal10" && v2.checkedToday && v2.next.day === 1 && v4.next.day === 14 && v4.next.ticket === null);
+  check("출석이 끊기면 1일차가 아니라 그 주 첫날부터 (12일차에서 끊김 → 8일차 · 1~7일차는 지킴)", v3.broken && v3.next.day === 8 && v3.day === 7 && v3.next.coins === 10);
+  const { restartDay } = await import("../src/lib/game/attendance.ts");
+  check("끊겼을 때 다시 시작: 1~6 → 1 · 7(주 완료) → 8 · 9~13 → 8 · 14 → 15 · 22~27 → 22 · 28(한 바퀴) → 1", [1, 6, 7, 9, 13, 14, 20, 21, 22, 27, 28, 0].map(restartDay).join(",") === "1,1,8,8,8,15,15,22,22,22,1,1");
+  const vBroken7 = attendanceView({ lastDay: "2030-01-01", cycleDay: 7, bestDay: 7, claimed: [7] }, "2030-01-10");
+  check("주를 채운 뒤 끊기면 다음 주부터 · 이미 받은 7일차 보상은 다시 안 줌", vBroken7.next.day === 8 && vBroken7.day === 7 && attendTicket(7, vBroken7.claimed) === null);
 }
 {
   const T = await import("../src/lib/game/tower.ts");

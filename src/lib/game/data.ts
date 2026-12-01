@@ -406,7 +406,7 @@ export interface AttendanceState extends AttendanceView {
   /** 029 (7 · 14 · 21 · 28일차 카드 보상) 적용 여부 */
   rewardsReady: boolean;
 }
-const NO_ATTEND: AttendanceState = { ready: false, rewardsReady: false, checkedToday: false, day: 0, next: { day: 1, coins: 10, ticket: null }, claimed: [], bestDay: 0, tickets: { ...NO_TICKETS } };
+const NO_ATTEND: AttendanceState = { ready: false, rewardsReady: false, checkedToday: false, day: 0, next: { day: 1, coins: 10, ticket: null }, broken: false, claimed: [], bestDay: 0, tickets: { ...NO_TICKETS } };
 
 export async function getAttendance(learner: string): Promise<AttendanceState> {
   const db = getAdminClient();

@@ -119,7 +119,7 @@ function AttendancePopup({ r, a, headerArt, onClose }: { r: Result; a: Attendanc
               </span>
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-faint">하루 빠지면 1일차부터 · 7일 일반 10장권 · 14일 희귀 선택권 · 21일 희귀 10장권 · 28일 영웅 선택권</p>
+          <p className="mt-0.5 text-[11px] text-faint">하루 빠지면 그 주 첫날부터 · 7일 일반 10장권 · 14일 희귀 선택권 · 21일 희귀 10장권 · 28일 영웅 선택권</p>
 
           <div className="mt-3">
             <AttendanceBoard a={a} stampDay={a.day} />

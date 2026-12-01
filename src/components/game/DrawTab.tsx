@@ -287,7 +287,7 @@ export function DrawTab({ state, reload, onOpen }: { state: GameState; reload: (
             <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
               <Ticket className="h-4 w-4 text-[#b07a00] dark:text-[#ffd36b]" aria-hidden /> 출석 보상
             </h3>
-            <p className="text-xs text-muted">연속 출석 7 · 14 · 21 · 28일차에 받습니다. 하루 빠지면 1일차부터지만, 이미 받은 보상은 28일차 보상을 받을 때까지 다시 주지 않아요.</p>
+            <p className="text-xs text-muted">연속 출석 7 · 14 · 21 · 28일차에 받습니다. 하루 빠지면 1일차가 아니라 그 주(7일 단위)의 첫날부터 다시 세요. 이미 받은 보상은 28일차 보상을 받을 때까지 다시 주지 않아요.</p>
             <ul className="mt-2 space-y-1 text-xs">
               {Object.entries(REWARD_DAYS).map(([d, k]) => (
                 <li key={k} className="flex items-center justify-between gap-2">
