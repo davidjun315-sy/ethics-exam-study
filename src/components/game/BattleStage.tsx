@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BattleCard, BattleReplay } from "@/lib/game/data";
 import { ROLE_COLOR, ROLES, SKILL_EFFECTS, type Rarity, type SkillEffect } from "@/lib/game/rules";
 import { stateAt, useImpact } from "./BattleTab";
+import { playSfx, primeSfx } from "@/lib/game/sfx";
+import { SfxToggle } from "./SfxToggle";
 import { fxTheme, type FxTheme } from "@/lib/game/skillFx";
 import { BOSS_PATTERNS, chargeAt, SKILL_READY, type BossPattern } from "@/lib/game/battle";
 import { SynergyChips } from "./SynergyChips";
@@ -497,6 +499,41 @@ export function BattleStage({
 
   // 맞는 순간(돌진이 닿을 때 · 필살기 효과가 터질 때)에 체력·피해 숫자 반영. 움직임 줄이기 설정이면 바로
   const { impacted, shown } = useImpact(idx, current, t, IMPACT);
+  // 효과음: 돌진 시작에 휘두름, 맞는 순간에 타격 · 필살기 · 회복 …, 끝나면 승리/패배
+  useEffect(() => primeSfx(), []);
+  useEffect(() => {
+    if (!current || talking) return;
+    if (!impacted) {
+      if (current.t === "attack") playSfx("swing");
+      return;
+    }
+    const foe = (k: string) => k.startsWith("foe");
+    switch (current.t) {
+      case "attack":
+        playSfx(current.crit ? "crit" : foe(current.actor) ? "enemy" : "hit", 0, 0.6);
+        if (current.shielded) playSfx("shield", 30);
+        break;
+      case "skill":
+        if (current.effect === "heal") playSfx("heal");
+        else if (current.effect === "guard") playSfx("guard");
+        if (current.hits.length > 1) playSfx("multi");
+        else if (current.hits.length === 1) playSfx(foe(current.actor) ? "smash" : "skill");
+        break;
+      case "stunned":
+        playSfx("drain");
+        break;
+      case "phase":
+        playSfx("phase");
+        break;
+      case "faint":
+        playSfx("ko");
+        break;
+      case "end":
+        playSfx(current.winner === "me" ? "victory" : "defeat", 200);
+        break;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 사건이 바뀌거나 맞는 순간에만
+  }, [idx, impacted, talking]);
   const st = stateAt(units, replay.events, shown);
   const charge = chargeAt(units.map((u) => u.key), replay.events, shown);
   const actor = current && (current.t === "attack" || current.t === "skill") ? current.actor : null;
@@ -671,6 +708,7 @@ export function BattleStage({
       <div className="flex items-center gap-2 px-3 py-2 text-xs text-white/70">
         {title}
         <span className="ml-auto flex gap-1">
+          <SfxToggle className="!py-0.5" />
           {[1, 2].map((v) => (
             <button key={v} type="button" onClick={() => setSpeed(v)} className={`rounded px-2 py-0.5 ${speed === v ? "bg-white text-[#0c111b]" : "bg-white/10"}`}>
               {v}×

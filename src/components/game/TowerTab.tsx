@@ -15,6 +15,7 @@ import { SolutionView } from "@/components/quiz/SolutionView";
 import { byStrength } from "./GameApp";
 import { PhilosopherCard } from "./PhilosopherCard";
 import { TowerArena, type ArenaFloat, type Strike } from "./TowerArena";
+import { SfxToggle } from "./SfxToggle";
 import { toSteps } from "./towerPlayback";
 import { ROLE_NAMES, ROLE_PASSIVE_DESC, ROLE_SKILL, type BattleEvent } from "@/lib/game/tower-battle";
 import { TowerMap, TowerScene } from "./TowerMap";
@@ -715,6 +716,7 @@ function TowerGame({ run, setRun, art, onBack }: { run: RunView; setRun: (r: Run
               <span className="rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm">
                 깬 층 {run.cleared} · <CoinIcon className="inline h-3 w-3" /> {run.coins}
               </span>
+              <SfxToggle />
               <button type="button" onClick={() => onBack(run)} disabled={busy || playing} className="rounded-full border border-white/30 px-2.5 py-1 text-xs text-white/85 hover:bg-white/10" data-tower-back>
                 ← 탑
               </button>

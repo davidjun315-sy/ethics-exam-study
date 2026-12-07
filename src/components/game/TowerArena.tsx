@@ -6,6 +6,7 @@ import type { RunState } from "@/lib/game/tower";
 import type { EnemyView, TeamCard } from "@/lib/game/tower-data";
 import { fxTheme, type FxTheme } from "@/lib/game/skillFx";
 import { Burst, Motif, RING, type Box } from "./BattleStage";
+import { playSfx, primeSfx } from "@/lib/game/sfx";
 
 /**
  * 사상의 탑 전장: 아군 전투 캐릭터(왼쪽, 오른쪽을 봄) vs 적 사상가(오른쪽).
@@ -102,6 +103,38 @@ export function TowerArena({
     return () => ro.disconnect();
   }, []);
   const { W, H } = size;
+
+  // 효과음: 사건마다 맞는 순간에 (끝 · 쓰러짐은 그 뒤)
+  useEffect(() => primeSfx(), []);
+  useEffect(() => {
+    if (!strike) return;
+    const imp = STRIKE_IMPACT[strike.kind];
+    const k = strike.kind;
+    if (k === "attack") {
+      if (!strike.small) playSfx("swing", Math.max(0, imp - 140));
+      playSfx(strike.quick ? "crit" : "hit", imp, strike.small ? 0.2 : 0.6);
+    } else if (k === "skill") {
+      playSfx((strike.hits ?? 1) > 1 ? "multi" : "skill", imp);
+    } else if (k === "enemy") {
+      playSfx(strike.pattern ? "smash" : "enemy", imp);
+      if ((strike.absorbed ?? 0) > 0) playSfx("shield", imp + 40);
+    } else if (k === "shield") playSfx("shield", imp);
+    else if (k === "support") playSfx(strike.role === "guard" ? "guard" : "heal", imp);
+    else if (k === "boss") {
+      const fx = strike.bossFx;
+      playSfx(fx === "phase" || fx === "enrage" ? "phase" : fx === "drain" || fx === "seal" ? "drain" : fx === "reflect" ? "shield" : fx === "mend" ? "heal" : "boss", imp);
+    }
+    if (strike.cleared) playSfx("victory", imp + 450);
+    if (strike.dead) playSfx("defeat", imp + 450);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 사건(id)이 바뀔 때만
+  }, [strike?.id]);
+  const lastFloat = floats[floats.length - 1]?.id;
+  useEffect(() => {
+    if (lastFloat) playSfx("focus", 0, 0.3);
+  }, [lastFloat]);
+  useEffect(() => {
+    if (moving !== null) playSfx("step");
+  }, [moving]);
 
   // 자리: 아군은 앞(적 쪽)부터 뒤로 비스듬히, 적은 오른쪽에 크게
   const allyBox = (i: number): Box => {
